@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"net/url"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"unicode"
 
@@ -155,6 +156,9 @@ slow:
 	if u.Scheme != fileScheme {
 		return "", fmt.Errorf("only file URIs are supported, got %q from %q", u.Scheme, uri)
 	}
+	if runtime.GOOS == "windows" && strings.EqualFold(u.Host, "wsl.localhost") {
+		return "//" + u.Host + u.Path, nil
+	}
 	// If the URI is a Windows URI, we trim the leading "/" and uppercase
 	// the drive letter, which will never be case sensitive.
 	if isWindowsDriveURIPath(u.Path) {
@@ -174,6 +178,19 @@ func ParseDocumentURI(s string) (DocumentURI, error) {
 
 	if !strings.HasPrefix(s, "file://") {
 		return "", fmt.Errorf("DocumentURI scheme is not 'file': %s", s)
+	}
+
+	// A WSL host is a URI authority, not the first directory name.
+	if runtime.GOOS == "windows" {
+		host, rest, ok := strings.Cut(s[len("file://"):], "/")
+		if ok && strings.EqualFold(host, "wsl.localhost") {
+			path, err := url.PathUnescape("/" + rest)
+			if err != nil {
+				return "", err
+			}
+			u := url.URL{Scheme: fileScheme, Host: host, Path: path}
+			return DocumentURI(u.String()), nil
+		}
 	}
 
 	// VS Code sends URLs with only two slashes,
@@ -219,6 +236,12 @@ func URIFromPath(path string) DocumentURI {
 	u := url.URL{
 		Scheme: fileScheme,
 		Path:   path,
+	}
+	if runtime.GOOS == "windows" && strings.HasPrefix(path, "//") {
+		host, rest, ok := strings.Cut(path[2:], "/")
+		if ok && strings.EqualFold(host, "wsl.localhost") {
+			u.Host, u.Path = host, "/"+rest
+		}
 	}
 	return DocumentURI(u.String())
 }
