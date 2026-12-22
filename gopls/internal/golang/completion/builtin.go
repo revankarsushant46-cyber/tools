@@ -97,6 +97,7 @@ func (c *completer) builtinArgType(obj types.Object, call *ast.CallExpr, parentI
 			inf.objType = deslice(inf.objType)
 			// Check if we are completing the variadic append() param. (TestIssue74564)
 			inf.variadic = exprIdx == 1 && len(call.Args) <= 2
+			inf.appendBytes = inf.variadic && types.Identical(inf.objType, types.Typ[types.Byte])
 		}
 
 		// Penalize the first append() argument as a candidate. You

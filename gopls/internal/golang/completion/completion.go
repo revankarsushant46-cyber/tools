@@ -2141,6 +2141,9 @@ type candidateInference struct {
 	//   append([]T{}, T{}, <>) // objType=T variadic=false
 	variadic bool
 
+	// appendBytes permits a string followed by ... in append to a byte slice.
+	appendBytes bool
+
 	// modifiers are prefixes such as "*", "&" or "<-" that influence how
 	// a candidate type relates to the expected type.
 	modifiers []typeMod
@@ -3227,6 +3230,11 @@ func (ci *candidateInference) candTypeMatches(cand *candidate) bool {
 		}
 
 		if ci.convertibleTo != nil && convertibleTo(candType, ci.convertibleTo) {
+			return true
+		}
+
+		if ci.appendBytes && isBasicKind(candType, types.IsString) {
+			cand.mods = append(cand.mods, takeDotDotDot)
 			return true
 		}
 

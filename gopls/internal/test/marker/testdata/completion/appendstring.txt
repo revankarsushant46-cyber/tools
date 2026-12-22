@@ -1,0 +1,23 @@
+Check the string form of append for byte slices (golang/go#83650).
+
+-- flags --
+-ignore_extra_diags
+
+-- go.mod --
+module example.com/appendstring
+
+go 1.22
+
+-- append.go --
+package example
+
+type Text string
+
+func f(buf []byte, words []string) {
+	var str string //@item(str, "str", "string", "var")
+	var txt Text //@item(txt, "txt", "Text", "var")
+
+	buf = append(buf, st)     //@snippet(re"()\\)", str, "str...")
+	buf = append(buf, tx)     //@snippet(re"()\\)", txt, "txt...")
+	words = append(words, st) //@snippet(re"()\\)", str, "str")
+}
