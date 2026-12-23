@@ -6,5 +6,7 @@ Usage:
 Example: show the diagnostic results of this file:
 
 	$ gopls check internal/cmd/check.go
+  -exit-code
+    	exit with a non-zero status if any diagnostics are printed
   -severity=string
     	minimum diagnostic severity (hint, info, warning, or error) (default "warning")

@@ -17,6 +17,7 @@ import (
 // check implements the check verb for gopls.
 type check struct {
 	app      *application
+	ExitCode bool   `flag:"exit-code" help:"exit with a non-zero status if any diagnostics are printed"`
 	Severity string `flag:"severity" help:"minimum diagnostic severity (hint, info, warning, or error)"`
 }
 
@@ -104,6 +105,7 @@ func (c *check) Run(ctx context.Context, args ...string) error {
 		return nil
 	}
 
+	var reported bool
 	for _, file := range checking {
 		file.diagnosticsMu.Lock()
 		diags := slices.Clone(file.diagnostics)
@@ -116,13 +118,16 @@ func (c *check) Run(ctx context.Context, args ...string) error {
 			if err := print(file.uri, diag.Range, diag.MessageString()); err != nil {
 				return err
 			}
+			reported = true
 			for _, rel := range diag.RelatedInformation {
 				if err := print(rel.Location.URI, rel.Location.Range, "- "+rel.Message); err != nil {
 					return err
 				}
 			}
-
 		}
+	}
+	if c.ExitCode && reported {
+		return fmt.Errorf("diagnostics reported")
 	}
 	return nil
 }

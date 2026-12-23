@@ -215,6 +215,20 @@ var _ = ioutil.ReadFile
 		res.checkExit(true)
 		res.checkStdout(`ioutil.ReadFile is deprecated`)
 	}
+	// -exit-code reports failure only for diagnostics that are printed.
+	{
+		res := gopls(t, tree, "check", "-exit-code", "./a.go", "./b.go")
+		res.checkExit(false)
+		res.checkStdout("a.go:.* fmt.Sprintf")
+		res.checkStdout("b.go:.* fmt.Sprintf")
+	}
+	{
+		res := gopls(t, tree, "check", "-exit-code", "-severity=error", "./a.go")
+		res.checkExit(true)
+		if res.stdout != "" {
+			t.Errorf("unexpected output: %v", res)
+		}
+	}
 }
 
 // TestCallHierarchy tests the 'call_hierarchy' subcommand (call_hierarchy.go).
