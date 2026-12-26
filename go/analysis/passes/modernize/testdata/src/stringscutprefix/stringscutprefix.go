@@ -176,3 +176,18 @@ func _() {
 		println(before)
 	}
 }
+
+// The first statement may itself change the arguments (golang/go#84365).
+func _(s, suffix string, change bool) {
+	if strings.HasPrefix(s, "0") {
+		for strings.HasPrefix(s, "0") {
+			s = strings.TrimPrefix(s, "0")
+		}
+	}
+	if strings.HasSuffix(s, suffix) {
+		if change {
+			suffix = "!"
+			s = strings.TrimSuffix(s, suffix)
+		}
+	}
+}

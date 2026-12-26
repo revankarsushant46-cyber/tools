@@ -86,8 +86,13 @@ func stringscutprefix(pass *analysis.Pass) (any, error) {
 				}
 				isPrefix := strings.HasSuffix(obj.Name(), "Prefix")
 
-				// Replace the first occurrence of strings.TrimPrefix(s, pre) in the first statement only,
-				// but not later statements in case s or pre are modified by intervening logic (ditto Suffix).
+				// Only consider straight-line statements. Even the first statement
+				// may contain a loop or branch that changes s or pre before the trim.
+				switch ifStmt.Body.List[0].(type) {
+				case *ast.AssignStmt, *ast.DeclStmt, *ast.ExprStmt, *ast.ReturnStmt:
+				default:
+					continue
+				}
 				firstStmt := curIfStmt.Child(ifStmt.Body).Child(ifStmt.Body.List[0])
 				for curCall := range firstStmt.Preorder((*ast.CallExpr)(nil)) {
 					call1 := curCall.Node().(*ast.CallExpr)
